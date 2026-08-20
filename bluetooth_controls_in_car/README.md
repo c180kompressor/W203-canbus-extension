@@ -23,8 +23,9 @@ unreliable `0x1D0` Telephone enter/exit signatures are deliberately not used.
 | Audio | Arrow down | Previous track |
 | Audio | Phone answer | Toggle play/pause |
 | Audio | Phone hang up | Toggle play/pause |
-| Telephone | Phone answer | Next AMG menu page |
-| Telephone | Phone hang up | Previous AMG menu page |
+| Telephone | Arrow up | Next AMG menu page |
+| Telephone | Arrow down | Previous AMG menu page |
+| Telephone | Either phone button | No custom action |
 | Any other page | Any of the buttons above | No custom action |
 
 Commands are emitted once when a short press is released, matching the existing
@@ -88,8 +89,8 @@ it does not conflict with the repository's old command ID `0x04`.
 4. Select **Arduino Uno** and the correct COM port, then upload.
 5. Open Serial Monitor at 115200 baud. Startup should report
    `W203 AMG menu + Bluetooth controls ready`.
-6. In the telephone page, verify that the AMG display and its two phone-button
-   page controls still work.
+6. In the telephone page, verify that Arrow Up and Arrow Down change the AMG
+   menu screen and that the phone buttons do not change it.
 7. Move into the audio page and test all four mappings in the table above.
    Serial Monitor reports `[BT CONTROL] NEXT`, `PREVIOUS`, or `PLAY/PAUSE`.
 8. Leave the audio page and confirm the same buttons no longer control music.

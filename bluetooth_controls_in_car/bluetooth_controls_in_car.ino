@@ -78,14 +78,15 @@ void handleKeyInputs(can_frame *frame) {
         return;
     }
 
-    // Preserve the production AMG menu controls on the telephone page.
+    // On the telephone page, use the directional buttons to navigate the AMG
+    // screens. Phone buttons are intentionally left unused on this page.
     if (pressedPage == IC_PAGE_TELEPHONE) {
         switch (pressed) {
-            case BUTTON_TEL_ANS:
+            case BUTTON_ARROW_UP:
                 amgMenu->nextAMGPage();
                 Serial.println(F("[AMG MENU] NEXT PAGE"));
                 break;
-            case BUTTON_TEL_DEC:
+            case BUTTON_ARROW_DOWN:
                 amgMenu->prevAMGPage();
                 Serial.println(F("[AMG MENU] PREVIOUS PAGE"));
                 break;
@@ -132,6 +133,7 @@ void setup() {
     Serial.println(F("W203 AMG menu + Bluetooth controls ready"));
     Serial.println(F("HC-06: RX=D6, TX=D7, 9600 baud"));
     Serial.println(F("Audio page: up=next, down=previous, phone keys=play/pause"));
+    Serial.println(F("Telephone page: up/down=AMG page"));
     delay(900);
 }
 

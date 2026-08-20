@@ -28,6 +28,7 @@ void ENGINE_DATA::readFrame(can_frame *f) {
         }
     #endif
     else if (f->can_id == 0x0308) {
+        this->ClutchEngaged = uint8_t(((f->data[0]) & 0b10000000) >> 7);
         this->rpm=(int) ((f->data[1] << 8) | (f->data[2]));
         this->oil_temp = uint8_t(f->data[5]);
         this->oil_level = uint8_t(f->data[6]);

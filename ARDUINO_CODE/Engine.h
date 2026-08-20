@@ -61,6 +61,7 @@ class ENGINE_DATA{
         int rpm_sampled=0;
         uint8_t ReverseEngaged = 0xFF;
         uint8_t ParkingBrakeEngaged = 0xFF;
+        uint8_t ClutchEngaged = 0xFF;
         #endif
         uint8_t targetGear = 0xFF;
         uint8_t actualGear = 0xFF;

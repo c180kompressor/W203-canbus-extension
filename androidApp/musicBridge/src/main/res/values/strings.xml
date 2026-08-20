@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">W203 Music Bridge</string>
+    <string name="notification_listener_name">W203 music playback access</string>
+</resources>

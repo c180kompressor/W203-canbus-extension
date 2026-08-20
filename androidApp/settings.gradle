@@ -1,1 +1,21 @@
-include ':app'
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = 'W203BluetoothMusic'
+
+// The creator's 2019 source remains in app/ for reference. musicBridge is the
+// maintained, independently installable test app.
+include ':musicBridge'

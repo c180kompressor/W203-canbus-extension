@@ -4,6 +4,8 @@
 #include "defines.h"
 #include "ic_display.h"
 #include "Bluetooth.h"
+#include "Audio_Display.h"
+#include "Music.h"
 #include "wheel_controls.h"
 #include "Engine.h"
 #include "AMG_Menu_tel_page.h"
@@ -15,11 +17,21 @@ constexpr uint8_t BT_TX_PIN = 7;
 
 BLUETOOTH *bluetooth;
 IC_DISPLAY *ic;
+AUDIO_DISPLAY *audioDisplay;
+MUSIC *musicData;
 CANBUS_COMMUNICATOR *canB;
 CANBUS_COMMUNICATOR *canC;
 WHEEL_CONTROLS *wheelControls;
 ENGINE_DATA *engineData;
 AMG_MENU *amgMenu;
+
+int freeRamBytes() {
+    extern int __heap_start, *__brkval;
+    int stackTop;
+    return reinterpret_cast<int>(&stackTop) -
+        (__brkval == nullptr ? reinterpret_cast<int>(&__heap_start)
+                             : reinterpret_cast<int>(__brkval));
+}
 
 void printMusicControl(MUSIC_CONTROL_ACTION action) {
     Serial.print(F("[BT CONTROL] "));
@@ -124,16 +136,22 @@ void setup() {
     canC = new CANBUS_COMMUNICATOR(CAN_C_CS_PIN, CAN_500KBPS, CAN_C_DEF);
     delay(100);
     canB = new CANBUS_COMMUNICATOR(CAN_B_CS_PIN, CAN_83K3BPS, CAN_B_DEF);
-    bluetooth = new BLUETOOTH(BT_RX_PIN, BT_TX_PIN);
     ic = new IC_DISPLAY(canB);
+    audioDisplay = new AUDIO_DISPLAY(ic);
+    musicData = new MUSIC(audioDisplay);
+    bluetooth = new BLUETOOTH(BT_RX_PIN, BT_TX_PIN, musicData);
     wheelControls = new WHEEL_CONTROLS();
     engineData = new ENGINE_DATA();
     amgMenu = new AMG_MENU(ic, engineData);
 
     Serial.println(F("W203 AMG menu + Bluetooth controls ready"));
     Serial.println(F("HC-06: RX=D6, TX=D7, 9600 baud"));
+    Serial.println(F("Audio page: artist/title + elapsed/total time"));
     Serial.println(F("Audio page: up=next, down=previous, phone keys=play/pause"));
     Serial.println(F("Telephone page: up/down=AMG page"));
+    Serial.print(F("Free RAM after setup: "));
+    Serial.print(freeRamBytes());
+    Serial.println(F(" bytes"));
     delay(900);
 }
 
@@ -141,6 +159,8 @@ void loop() {
     bluetooth->update();
 
     if (!CAR_SLEEP) {
+        musicData->updateUI();
+        audioDisplay->update();
         amgMenu->updateAMG();
     }
 

@@ -21,6 +21,10 @@
 #define UPDATE_FREQ_SCROLL_BODY 200
 #define DIAG_MODE_UPDATE_FREQ 250
 
+// Uncomment to show "artist - title" instead of title only. Keeping this off
+// saves 161 bytes of runtime SRAM on the Arduino Uno.
+//#define DISPLAY_MUSIC_ARTIST
+
 // Steering wheel button press detections
 #define WHEEL_BUTTON_LONG_PRESS_MS 1000 // If button is held down for this long then its registered as a long tap
 

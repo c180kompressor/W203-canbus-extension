@@ -9,7 +9,8 @@ CANBUS_COMMUNICATOR::CANBUS_COMMUNICATOR(uint8_t cs_pin, CAN_SPEED speed, CAN_CL
         Serial.println("Canbus Ready");
     }
     this->mcp->setNormalMode();
-    frame_string.reserve(140);
+    // frame_to_string() is not used by this Uno experiment. Avoid reserving
+    // 140 heap bytes per CAN interface for a debug-only String.
     this->busID = c;
 }
 
@@ -22,7 +23,7 @@ CANBUS_COMMUNICATOR::CANBUS_COMMUNICATOR(uint8_t cs_pin, CAN_SPEED speed, char c
         Serial.println("Canbus Ready");
     }
     this->mcp->setNormalMode();
-    frame_string.reserve(140);
+    // Keep the debug String unallocated unless frame_to_string() is called.
     this->busID = c;
 }
 

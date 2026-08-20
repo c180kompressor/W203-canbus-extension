@@ -1,34 +1,37 @@
 #ifndef MUSIC_H
 #define MUSIC_H
 
+#include <Arduino.h>
 #include "Audio_Display.h"
 #include "defines.h"
 
-const char * const PROGMEM paused_text = "Paused";
-const char * const PROGMEM unknown_duration = "Unk. Duration";
-
 class MUSIC {
     public:
-        MUSIC(AUDIO_DISPLAY *disp);
-        const char* getTrackName();
-        void setTrackName(const char * track);
-        void setDurationSec(int sec);
-        void setElapsedSec(int elapsed);
-        void play();
-        void pause();
-        bool isPlaying();
+        MUSIC(AUDIO_DISPLAY *display);
+        void setTrackName(const uint8_t *text, uint8_t length);
+        void setArtistName(const uint8_t *text, uint8_t length);
+        void setDurationSec(uint16_t seconds);
+        void setElapsedSec(uint16_t seconds);
+        void setPlaying(bool isPlaying);
         void updateUI();
-        void update();
-        int getDurationSec();
-        int getElapsedSec();
+
     private:
-        long elapsedMillis = 0L;
-        long totalMillis = 0L;
+        static const uint8_t TEXT_BUFFER_LENGTH = 81;
+
+        AUDIO_DISPLAY *displayPage;
+        char track[TEXT_BUFFER_LENGTH] = {0};
+        #ifdef DISPLAY_MUSIC_ARTIST
+        char artist[TEXT_BUFFER_LENGTH] = {0};
+        #endif
+        uint16_t durationSeconds = 0;
+        uint16_t elapsedSeconds = 0;
         bool playing = false;
-        char track[255] = {0x00};
-        unsigned long lastUpdate = millis();
-        unsigned long lastUIUpdate = millis();
-        AUDIO_DISPLAY* displayPage;
+        bool bodyDirty = true;
+        bool headerDirty = true;
+        unsigned long bodyDirtySince = 0;
+
+        static void copyDisplayText(char *destination, const uint8_t *source,
+                                    uint8_t sourceLength);
 };
 
 #endif

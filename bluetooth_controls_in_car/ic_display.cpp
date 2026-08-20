@@ -140,9 +140,9 @@ void IC_DISPLAY::initPage(uint8_t p, const char* header, uint8_t fmt, uint8_t up
     buffer[7] = 0x00;
     buffer[8] = 0x00;
     buffer[9] = 0x13;
-    buffer[10] = IC_SYMB_UP_ARROW; // Upper symbol (Above text)
+    buffer[10] = upper_Symbol; // Upper symbol (Above text)
     buffer[11] = 0x01;
-    buffer[12] = IC_SYMB_UP_ARROW; // Lower symbol (Under text)
+    buffer[12] = lower_Symbol; // Lower symbol (Under text)
     buffer[13] = 0x02;
     buffer[14] = 0x00;
     buffer[15] = str_len;   

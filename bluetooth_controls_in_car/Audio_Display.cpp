@@ -1,96 +1,140 @@
 #include "Audio_Display.h"
-#include "Bluetooth.h"
 
-AUDIO_DISPLAY::AUDIO_DISPLAY(IC_DISPLAY *d) {
-    display = d;
+AUDIO_DISPLAY::AUDIO_DISPLAY(IC_DISPLAY *display) : display(display) {
 }
 
 void AUDIO_DISPLAY::update() {
-    if (IC_DISPLAY::current_page == IC_PAGE_AUDIO && !CAR_SLEEP) { // only update if not asleep!
-        if (!isInPage) {
-            display->initPage(IC_PAGE_AUDIO, this->header, headFmt, topSymbol, bottomSymbol, 1);
-        }
-        isInPage = true;
-        if (millis() - lastUpdateHeader >= headerRefreshMsec) {
-            display->setHeader(IC_PAGE_AUDIO, this->header, this->headFmt);
-            lastUpdateHeader = millis();
-        }
-
-        if (scrollingRequired && millis() - lastUpdateBody >= 150) {
-            display->setBody(IC_PAGE_AUDIO, this->body, this->bodyFmt);
-            uint8_t len = strlen(body);
-            char first = body[0];
-            for (uint8_t i = 1; i < len; i++) {
-                body[i-1] = body[i];
-            }
-            body[len-1] = first;
-            lastUpdateBody = millis();
-        } else if (millis() - lastUpdateBody >= bodyRefreshMsec) {
-            display->setBody(IC_PAGE_AUDIO, this->body, this->bodyFmt);
-            lastUpdateBody = millis();
-        }
-    } else {
+    if (IC_DISPLAY::current_page != IC_PAGE_AUDIO || CAR_SLEEP) {
         isInPage = false;
+        return;
+    }
+
+    const unsigned long now = millis();
+    if (!isInPage) {
+        display->initPage(
+            IC_PAGE_AUDIO, header[0] == '\0' ? " " : header,
+            headFmt, topSymbol, bottomSymbol, 1);
+        if (body[0] != '\0') {
+            display->setBody(IC_PAGE_AUDIO, body, bodyFmt);
+        }
+        lastUpdateHeader = millis();
+        lastUpdateBody = lastUpdateHeader;
+        isInPage = true;
+        return;
+    }
+
+    if (now - lastUpdateHeader >= headerRefreshMsec) {
+        display->setHeader(IC_PAGE_AUDIO, header, headFmt);
+        lastUpdateHeader = now;
+    }
+
+    if (scrollingRequired && now - lastUpdateBody >= SCROLL_INTERVAL_MS) {
+        display->setBody(IC_PAGE_AUDIO, body, bodyFmt);
+        const uint8_t length = strlen(body);
+        if (length > 1) {
+            const char first = body[0];
+            memmove(body, body + 1, length - 1);
+            body[length - 1] = first;
+        }
+        lastUpdateBody = now;
+    } else if (!scrollingRequired && now - lastUpdateBody >= bodyRefreshMsec) {
+        display->setBody(IC_PAGE_AUDIO, body, bodyFmt);
+        lastUpdateBody = now;
     }
 }
 
-void AUDIO_DISPLAY::setHeader(const char* text, uint8_t format, int refreshInterval) {
-    this->headerRefreshMsec = refreshInterval;
-    this->headFmt = format;
-    if (strlen(text) > 0 && getCRC(text) != header_crc) {
-        this->header_crc = getCRC(text);
-        memset(this->header, 0x00, sizeof(this->header));
-        strcpy(this->header, text);
+void AUDIO_DISPLAY::setHeader(const char *text, uint8_t format,
+                              uint16_t refreshInterval) {
+    headerRefreshMsec = refreshInterval;
+    headFmt = format;
+    const uint8_t crc = getCRC(text);
+    if (text[0] == '\0' || crc == headerCrc) {
+        return;
+    }
 
-        if (IC_DISPLAY::current_page == IC_PAGE_AUDIO) {
-            display->setHeader(IC_PAGE_AUDIO, this->header, this->headFmt);
-            lastUpdateHeader = millis();
-        }
+    headerCrc = crc;
+    strncpy(header, text, HEADER_BUFFER_LENGTH - 1);
+    header[HEADER_BUFFER_LENGTH - 1] = '\0';
+
+    if (IC_DISPLAY::current_page == IC_PAGE_AUDIO) {
+        display->setHeader(IC_PAGE_AUDIO, header, headFmt);
+        lastUpdateHeader = millis();
     }
 }
 
-void AUDIO_DISPLAY::setBody(const char* text, uint8_t format, int refreshInterval) {
-    this->bodyRefreshMsec = refreshInterval;
-    this->bodyFmt = format;
-    if (strlen(text) > 0 && getCRC(text) != body_crc) {
-        body_crc = getCRC(text);
-        scrollingRequired = !display->can_fit_body_text(text);
-        memset(this->body, 0x00, sizeof(this->body));
-        strcpy(this->body, text);
-        if (scrollingRequired) {
-            uint8_t len = min(245, strlen(this->body));
-            this->body[len] = ' ';
-            this->body[len + 1] = ' ';
-            this->body[len + 2] = ' ';
-            this->body[len + 3] = ' ';
-            this->bodyFmt = IC_TEXT_FMT_LEFT_JUSTIFICATION; // Override for scrolling text
-        }
+void AUDIO_DISPLAY::setBody(const char *text, uint8_t format,
+                            uint16_t refreshInterval) {
+    const uint8_t crc = getCRC(text);
+    if (text[0] == '\0' || crc == bodyCrc) {
+        return;
+    }
 
-        if (IC_DISPLAY::current_page == IC_PAGE_AUDIO) {
-            display->setBody(IC_PAGE_AUDIO, this->body, this->bodyFmt);
-            lastUpdateBody = millis();
+    body[0] = '\0';
+    appendBody(text);
+    bodyCrc = crc;
+    finishBodyUpdate(format, refreshInterval);
+}
+
+void AUDIO_DISPLAY::setNowPlaying(const char *track, const char *artist) {
+    body[0] = '\0';
+    if (artist[0] != '\0') {
+        appendBody(artist);
+        if (track[0] != '\0') {
+            appendBody(" - ");
         }
+    }
+    appendBody(track);
+    bodyCrc = getCRC(body);
+    finishBodyUpdate(IC_TEXT_FMT_CENTER_JUSTIFICATION, 2000);
+}
+
+void AUDIO_DISPLAY::appendBody(const char *text) {
+    uint8_t destinationLength = strlen(body);
+    while (*text != '\0' && destinationLength < BODY_BUFFER_LENGTH - 1) {
+        body[destinationLength++] = *text++;
+    }
+    body[destinationLength] = '\0';
+}
+
+void AUDIO_DISPLAY::finishBodyUpdate(uint8_t format,
+                                     uint16_t refreshInterval) {
+    bodyRefreshMsec = refreshInterval;
+    bodyFmt = format;
+    scrollingRequired = !display->can_fit_body_text(body);
+    if (scrollingRequired) {
+        appendBody("    ");
+        bodyFmt = IC_TEXT_FMT_LEFT_JUSTIFICATION;
+    }
+
+    if (IC_DISPLAY::current_page == IC_PAGE_AUDIO) {
+        display->setBody(IC_PAGE_AUDIO, body, bodyFmt);
+        lastUpdateBody = millis();
     }
 }
 
+void AUDIO_DISPLAY::setSymbols(uint8_t newTopSymbol,
+                               uint8_t newBottomSymbol) {
+    if (newTopSymbol == topSymbol && newBottomSymbol == bottomSymbol) {
+        return;
+    }
 
-void AUDIO_DISPLAY::setSymbols(uint8_t topSymbol, uint8_t bottomSymbol) {
-    if (topSymbol != this->topSymbol && bottomSymbol != this->bottomSymbol) {
-        this->topSymbol = topSymbol;
-        this->bottomSymbol = bottomSymbol;
-        if (strlen(header) > 0) {
-            display->initPage(IC_PAGE_AUDIO, this->header, headFmt, this->topSymbol, this->bottomSymbol, 1);
-        } else {
-            display->initPage(IC_PAGE_AUDIO, " ", headFmt, this->topSymbol, this->bottomSymbol, 1);
-        }
+    topSymbol = newTopSymbol;
+    bottomSymbol = newBottomSymbol;
+    if (IC_DISPLAY::current_page == IC_PAGE_AUDIO) {
+        display->initPage(
+            IC_PAGE_AUDIO, header[0] == '\0' ? " " : header,
+            headFmt, topSymbol, bottomSymbol, 1);
+        isInPage = true;
+        lastUpdateHeader = millis();
+        lastUpdateBody = lastUpdateHeader;
     }
 }
 
-
-uint8_t AUDIO_DISPLAY::getCRC(const char* str) {
+uint8_t AUDIO_DISPLAY::getCRC(const char *text) const {
     uint8_t crc = 0xFF;
-    for (uint8_t i = 0; i < strlen(str); i++) {
-        crc -= i * str[i];
+    for (uint8_t index = 0; text[index] != '\0'; index++) {
+        crc = static_cast<uint8_t>((crc * 33U) ^
+                                   static_cast<uint8_t>(text[index]));
     }
     return crc;
 }

@@ -2,98 +2,49 @@
 #define AUDIO_DISPLAY_H
 
 #include "ic_display.h"
-#include "Engine.h"
-
-const char * const PROGMEM STARTUP_HEADER = "No Connection";
-const char * const PROGMEM STARTUP_BODY = "Open App!";
-const char * const PROGMEM STARTUP_CONNECTED_HEADER = "App open";
-const char * const PROGMEM STARTUP_CONNECTED_BODY = "Play Music";
-
-const char * const PROGMEM PAUSED_HEADER = "Paused";
-const char * const PROGMEM PAUSED_BODY = "Press play";
-const char * const PROGMEM DIAG_MODE_HEADER = "Scroll";
-const char * const PROGMEM DIAG_MODE_BODY = "DIAG MODE";
-
-
-const char * const PROGMEM DIAG_HEADER_ATF = "ATF Temp";
-const char * const PROGMEM DIAG_HEADER_TORQUE_CONVERTER = "TC lockup";
-const char * const PROGMEM DIAG_HEADER_GEARING = "Tar/Act gear";
-const char * const PROGMEM DIAG_HEADER_COOLANT_TEMP = "Eng Temp";
-const char * const PROGMEM DIAG_HEADER_INTAKE_TEMP = "Intake Temp";
-const char * const PROGMEM DIAG_HEADER_CONSUMPTION = "Fuel usage";
-const char * const PROGMEM DIAG_HEADER_OIL_TEMP = "Oil Temp";
-
-const char * const PROGMEM DIAG_ERROR_HEAD = "INVALID";
-const char * const PROGMEM DIAG_ERROR_BODY = "ERROR";
 
 /**
- * Audio screen handler
- * 
- * One class can send data to this at once. The sending classes can define
- * what contents and formats to show on the header text and body text of the page,
- * as well as set symbols.
- * 
- * The update function in this class then deals with sending data to the IC using
- * the IC display class.
- * 
- * The Audio page has the following that can be updated:
- * 
- * |----------|
- * |  HEADER  | <-- Header text (Max 11 chars)
- * |          |
- * |    A     | <-- Top symbol
- * |   BODY   | <-- Body text (Max 56px in text). Any more will trigger text scrolling
- * |    B     | <-- Bottom symbol
- * |          |
- * |          |
- * |----------|
+ * Owns the Audio-page header, scrolling body line, and the two action symbols.
+ * Buffers are deliberately bounded for the Arduino Uno: Android sends at most
+ * 80 bytes for title and 80 for artist.
  */
 class AUDIO_DISPLAY {
     public:
-        AUDIO_DISPLAY(IC_DISPLAY *d);
-        /**
-         * Updates the UI on the car 
-         */
+        AUDIO_DISPLAY(IC_DISPLAY *display);
         void update();
-
-        /**
-         * Sets the header text for the Audio page
-         * @param text Text to display on the header
-         * @param format Format byte. See IC Display class for details
-         * @param refreshInterval How often should the IC update the header?
-         */
-        void setHeader(const char* text, uint8_t format, int refreshInterval);
-
-        /**
-         * Sets the body text for the Audio page
-         * @param text Text to display on the body line
-         * @param format Format byte. See IC Display class for details
-         * @param refreshInterval How often should the IC update the body?
-         */
-        void setBody(const char* text, uint8_t format, int refreshInterval);
-
-        /**
-         * Sets the symbols on the audio page
-         * @param topSymbol Top symbol to display above the body text
-         * @param bottomSymbol Bottom to display under the body text
-         */
+        void setHeader(const char *text, uint8_t format, uint16_t refreshInterval);
+        void setBody(const char *text, uint8_t format, uint16_t refreshInterval);
+        void setNowPlaying(const char *track, const char *artist);
         void setSymbols(uint8_t topSymbol, uint8_t bottomSymbol);
+
     private:
+        static const uint8_t HEADER_BUFFER_LENGTH = 16;
+        #ifdef DISPLAY_MUSIC_ARTIST
+        static const uint8_t BODY_BUFFER_LENGTH = 165;
+        #else
+        static const uint8_t BODY_BUFFER_LENGTH = 85;
+        #endif
+        static const uint16_t SCROLL_INTERVAL_MS = 200;
+
         IC_DISPLAY *display;
-        char header[24] = {0x00};
-        char body[255] = { 0x00 };
-        uint8_t body_crc = 0x00;
-        uint8_t header_crc = 0x00;
+        char header[HEADER_BUFFER_LENGTH] = {0};
+        char body[BODY_BUFFER_LENGTH] = {0};
+        uint8_t bodyCrc = 0;
+        uint8_t headerCrc = 0;
         bool scrollingRequired = false;
-        uint8_t getCRC(const char* str);
-        int headerRefreshMsec = 1000;
-        int bodyRefreshMsec = 2000;
-        uint8_t topSymbol = 0x00;
-        uint8_t bottomSymbol = 0x00;
-        uint8_t bodyFmt = 0x00;
-        uint8_t headFmt = 0x00;
-        unsigned long lastUpdateBody = millis();
-        unsigned long lastUpdateHeader = millis();
+        uint16_t headerRefreshMsec = 1000;
+        uint16_t bodyRefreshMsec = 2000;
+        uint8_t topSymbol = IC_SYMB_NONE;
+        uint8_t bottomSymbol = IC_SYMB_NONE;
+        uint8_t bodyFmt = IC_TEXT_FMT_CENTER_JUSTIFICATION;
+        uint8_t headFmt = IC_TEXT_FMT_CENTER_JUSTIFICATION;
+        unsigned long lastUpdateBody = 0;
+        unsigned long lastUpdateHeader = 0;
         bool isInPage = false;
+
+        uint8_t getCRC(const char *text) const;
+        void appendBody(const char *text);
+        void finishBodyUpdate(uint8_t format, uint16_t refreshInterval);
 };
+
 #endif

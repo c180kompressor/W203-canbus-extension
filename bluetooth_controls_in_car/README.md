@@ -1,9 +1,10 @@
 # In-car Bluetooth music controls experiment
 
 This is a separate Arduino Uno sketch copied from `ARDUINO_CODE`. It preserves
-the AMG menu on the cluster telephone page and adds one-way steering-wheel music
-controls through the HC-06. The production sketch remains unchanged, so either
-folder can be opened and uploaded independently in Arduino IDE.
+the AMG menu on the cluster telephone page and adds two-way music integration
+through the HC-06. The phone sends now-playing data to the Audio page, while
+steering-wheel controls are sent back to the phone. The production sketch
+remains unchanged, so either folder can be opened and uploaded independently.
 
 ## Behavior
 
@@ -32,6 +33,20 @@ Commands are emitted once when a short press is released, matching the existing
 `WHEEL_CONTROLS` behavior. Long presses are deliberately ignored by the routing
 table for now and their stored state is cleared on release.
 
+## Audio-page display
+
+The header shows elapsed and total time, for example `1:20/3:10`. By default,
+the body shows only the song title; text wider than the cluster display scrolls
+continuously. Uncomment `DISPLAY_MUSIC_ARTIST` in `defines.h` to show
+`artist - title` later. Leaving it disabled also saves 161 bytes of Uno SRAM.
+The upper symbol is next-track and the lower symbol is previous-track, matching
+the Audio-page Arrow Up and Arrow Down actions. Non-ASCII UTF-8 characters are
+replaced with `?` because the cluster does not understand UTF-8 encoding.
+
+The phone supplies title, artist, duration, position, and play/pause state using
+the same framed protocol verified by `bluetooth_music_test`. Reception is
+non-blocking and incomplete or overflowing packets are discarded safely.
+
 ## Hardware
 
 CAN wiring and chip-select pins are identical to `ARDUINO_CODE`:
@@ -50,22 +65,13 @@ HC-06 wiring is identical to the earlier Bluetooth tests:
 
 The HC-06 UART runs at 9600 baud. USB Serial Monitor runs at 115200 baud.
 
-## Controls-only bridge mode
+## Bidirectional bridge mode
 
-When the sketch detects the phone's initial packets, and immediately before each
-steering-wheel command, it sends this three-byte packet:
-
-```text
-02 07 01
-```
-
-It means `length=2`, `command=bridge mode`, `mode=controls only`. The updated
-W203 Music Bridge Android app then stops sending track metadata, position, pings,
-and control-result packets for that Bluetooth session. This keeps the link
-Arduino-to-phone except for a few bytes that arrive during negotiation. Those
-startup bytes are discarded without parsing. There is no periodic Bluetooth
-transmission while the phone is absent, avoiding unnecessary SoftwareSerial work
-in the CAN-processing loop.
+This version no longer requests controls-only mode. Metadata flows from the
+phone while control commands flow to it. Artist packets are safely ignored when
+the title-only feature configuration is selected. Controls are queued until Bluetooth
+reception has been quiet for 40 ms, preventing the Uno's `SoftwareSerial` from
+transmitting in the middle of an incoming metadata frame.
 
 Music controls use the same framed protocol as `bluetooth_music_test`:
 
@@ -87,13 +93,19 @@ it does not conflict with the repository's old command ID `0x04`.
 3. Open `bluetooth_controls_in_car.ino` in Arduino IDE. The sketch name matches
    its directory, as required by Arduino IDE.
 4. Select **Arduino Uno** and the correct COM port, then upload.
-5. Open Serial Monitor at 115200 baud. Startup should report
-   `W203 AMG menu + Bluetooth controls ready`.
-6. In the telephone page, verify that Arrow Up and Arrow Down change the AMG
+5. Disconnect and reconnect the app/HC-06 once after replacing the previous
+   controls-only firmware. This resets any controls-only state retained by the
+   current Android Bluetooth session.
+6. Open Serial Monitor at 115200 baud. Startup reports
+   `W203 AMG menu + Bluetooth controls ready` and the actual free RAM remaining
+   after all runtime objects have been allocated.
+7. Start a song and enter the Audio page. Confirm title scrolling,
+   elapsed/total time, and next/previous symbols.
+8. In the Telephone page, verify that Arrow Up and Arrow Down change the AMG
    menu screen and that the phone buttons do not change it.
-7. Move into the audio page and test all four mappings in the table above.
+9. Move into the Audio page and test all four mappings in the table above.
    Serial Monitor reports `[BT CONTROL] NEXT`, `PREVIOUS`, or `PLAY/PAUSE`.
-8. Leave the audio page and confirm the same buttons no longer control music.
+10. Leave the Audio page and confirm the same buttons no longer control music.
    At startup, before the first direct page observation, the safe state is
    `OTHER` and no page-dependent action is assumed.
 
@@ -102,7 +114,16 @@ to the current production firmware, upload `ARDUINO_CODE/ARDUINO_CODE.ino`.
 
 ## Uno scope
 
-This build intentionally does not allocate `AUDIO_DISPLAY`, `MUSIC`, diagnostic
-menu, or metadata buffers. The copied source files remain in the experiment for
-easy future merging, but unused code is removed by the linker. The verified Uno
-build uses 16,254 bytes of flash and 620 bytes of statically allocated SRAM.
+The historical implementation used duplicate 255-byte music/display buffers and
+blocking Bluetooth reads. The default title-only build uses an 80-byte title
+buffer, an 85-byte scrolling line, an 81-byte non-blocking receive frame, and
+does not reserve two unused 140-byte CAN debug Strings on the heap. Enabling the
+artist feature expands the metadata/display buffers only when it is needed.
+Audio and AMG display updates are page-gated, so they never generate display
+traffic simultaneously.
+
+The verified title-only Uno build uses 20,260 bytes of flash and 615 bytes of statically
+allocated SRAM. Because several repository classes allocate their objects during
+`setup()`, the compiler's SRAM number is not the complete runtime figure. Check
+the `Free RAM after setup` Serial output during the first real-board test; this
+is the meaningful safety margin.

@@ -20,8 +20,15 @@ The app also listens for the creator's original Arduino music-control values on 
 - `0x01`: play
 - `0x02`: next track
 - `0x03`: previous track
+- `0x04`: toggle play/pause
 
 These are routed through the selected Android media session's transport controls. Command `0x06` is returned to the Arduino to report whether the request was dispatched.
+
+The in-car control experiment also sends command `0x07` with value `0x01` to
+request controls-only mode. For that Bluetooth session, the app continues to
+receive and dispatch Arduino controls but stops transmitting metadata, position,
+pings, and control-result packets. A reconnect resets the mode, and the
+experimental sketch announces it again automatically.
 
 ## Build
 

@@ -9,12 +9,16 @@ object BridgeProtocol {
     const val CMD_TRACK_POSITION: Byte = 0x03
     const val CMD_ARTIST_NAME: Byte = 0x05
     const val CMD_CONTROL_RESULT: Byte = 0x06
+    const val CMD_BRIDGE_MODE: Byte = 0x07
     const val CMD_PING: Byte = 0xFF.toByte()
 
     const val MUSIC_PAUSED: Byte = 0x00
     const val MUSIC_PLAYING: Byte = 0x01
     const val MUSIC_NEXT: Byte = 0x02
     const val MUSIC_PREVIOUS: Byte = 0x03
+    const val MUSIC_TOGGLE: Byte = 0x04
+
+    const val BRIDGE_MODE_CONTROLS_ONLY: Byte = 0x01
 
     private const val MAX_TEXT_BYTES = 80
 

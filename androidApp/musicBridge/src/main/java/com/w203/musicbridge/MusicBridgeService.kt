@@ -59,6 +59,7 @@ class MusicBridgeService : NotificationListenerService(), BluetoothTransport.Lis
     private var currentController: MediaController? = null
     private var automationReceiverRegistered = false
     private var a2dpProfile: BluetoothA2dp? = null
+    private var controlsOnlyMode = false
 
     private var lastSentTitle: String? = null
     private var lastSentArtist: String? = null
@@ -363,6 +364,7 @@ class MusicBridgeService : NotificationListenerService(), BluetoothTransport.Lis
         BridgeState.lastEvent = status
 
         mainHandler.post {
+            controlsOnlyMode = false
             if (connected) {
                 resetSentSnapshot()
                 publishSnapshot(force = true)
@@ -378,6 +380,15 @@ class MusicBridgeService : NotificationListenerService(), BluetoothTransport.Lis
     }
 
     private fun handleArduinoFrame(frame: ByteArray) {
+        if (frame.size == 2 && frame[0] == BridgeProtocol.CMD_BRIDGE_MODE &&
+            frame[1] == BridgeProtocol.BRIDGE_MODE_CONTROLS_ONLY
+        ) {
+            controlsOnlyMode = true
+            resetSentSnapshot()
+            BridgeState.lastEvent = "Arduino requested controls-only mode"
+            return
+        }
+
         if (frame.size != 2 || frame[0] != BridgeProtocol.CMD_MUSIC_CONTROL) {
             BridgeState.lastEvent = "Ignored invalid Arduino control packet"
             return
@@ -389,6 +400,7 @@ class MusicBridgeService : NotificationListenerService(), BluetoothTransport.Lis
             BridgeProtocol.MUSIC_PLAYING -> "play"
             BridgeProtocol.MUSIC_NEXT -> "next"
             BridgeProtocol.MUSIC_PREVIOUS -> "previous"
+            BridgeProtocol.MUSIC_TOGGLE -> "play/pause"
             else -> "unknown"
         }
 
@@ -401,6 +413,13 @@ class MusicBridgeService : NotificationListenerService(), BluetoothTransport.Lis
                     BridgeProtocol.MUSIC_PLAYING -> controller.transportControls.play()
                     BridgeProtocol.MUSIC_NEXT -> controller.transportControls.skipToNext()
                     BridgeProtocol.MUSIC_PREVIOUS -> controller.transportControls.skipToPrevious()
+                    BridgeProtocol.MUSIC_TOGGLE -> {
+                        if (controller.playbackState?.state == PlaybackState.STATE_PLAYING) {
+                            controller.transportControls.pause()
+                        } else {
+                            controller.transportControls.play()
+                        }
+                    }
                     else -> throw IllegalArgumentException("unknown music action")
                 }
                 dispatched = true
@@ -415,12 +434,14 @@ class MusicBridgeService : NotificationListenerService(), BluetoothTransport.Lis
             "Arduino command rejected: $actionName (no active player)"
         }
 
-        transport.send(
-            BridgeProtocol.packet(
-                BridgeProtocol.CMD_CONTROL_RESULT,
-                byteArrayOf(action, if (dispatched) 1.toByte() else 0.toByte())
+        if (!controlsOnlyMode) {
+            transport.send(
+                BridgeProtocol.packet(
+                    BridgeProtocol.CMD_CONTROL_RESULT,
+                    byteArrayOf(action, if (dispatched) 1.toByte() else 0.toByte())
+                )
             )
-        )
+        }
     }
 
     private fun registerSessionListener() {
@@ -503,7 +524,7 @@ class MusicBridgeService : NotificationListenerService(), BluetoothTransport.Lis
         BridgeState.positionMs = position
         BridgeState.playing = playing
 
-        if (!BridgeState.bluetoothConnected) return
+        if (!BridgeState.bluetoothConnected || controlsOnlyMode) return
 
         if (force || title != lastSentTitle) {
             transport.send(BridgeProtocol.textPacket(BridgeProtocol.CMD_TRACK_NAME, title))
@@ -558,7 +579,7 @@ class MusicBridgeService : NotificationListenerService(), BluetoothTransport.Lis
             BridgeState.playing =
                 controller.playbackState?.state == PlaybackState.STATE_PLAYING
 
-            if (BridgeState.bluetoothConnected) {
+            if (BridgeState.bluetoothConnected && !controlsOnlyMode) {
                 val positionSeconds = position / 1000L
                 if (positionSeconds != lastSentPositionSeconds) {
                     transport.send(
@@ -573,7 +594,9 @@ class MusicBridgeService : NotificationListenerService(), BluetoothTransport.Lis
         }
 
         val now = SystemClock.elapsedRealtime()
-        if (BridgeState.bluetoothConnected && now - lastPingTime >= 2000L) {
+        if (BridgeState.bluetoothConnected && !controlsOnlyMode &&
+            now - lastPingTime >= 2000L
+        ) {
             lastPingTime = now
             transport.send(
                 BridgeProtocol.packet(BridgeProtocol.CMD_PING, byteArrayOf(0))

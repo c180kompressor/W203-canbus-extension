@@ -1,0 +1,11 @@
+event_id,kind,label,page,trial,started_at,ended_at,instruction,metadata
+1,button_press,page_next,audio,1,2026-07-18T12:00:01+00:00,2026-07-18T12:00:02+00:00,synthetic,{}
+2,button_press,page_previous,audio,1,2026-07-18T12:00:03+00:00,2026-07-18T12:00:04+00:00,synthetic,{}
+3,button_press,volume_up,audio,1,2026-07-18T12:00:05+00:00,2026-07-18T12:00:06+00:00,synthetic,{}
+4,button_press,volume_down,audio,1,2026-07-18T12:00:07+00:00,2026-07-18T12:00:08+00:00,synthetic,{}
+5,button_press,phone_answer,audio,1,2026-07-18T12:00:09+00:00,2026-07-18T12:00:10+00:00,synthetic,{}
+6,button_press,phone_end,audio,1,2026-07-18T12:00:11+00:00,2026-07-18T12:00:12+00:00,synthetic,{}
+7,page_transition,page_next,trip,1,2026-07-18T12:00:13+00:00,2026-07-18T12:00:14+00:00,synthetic,"{""from_page"": ""trip"", ""to_page"": ""audio""}"
+8,page_transition,page_next,navigation,1,2026-07-18T12:00:15+00:00,2026-07-18T12:00:16+00:00,synthetic,"{""from_page"": ""navigation"", ""to_page"": ""telephone""}"
+9,button_press,scroll_up,audio,1,2026-07-18T12:00:17+00:00,2026-07-18T12:00:18+00:00,synthetic,{}
+10,button_press,scroll_down,audio,1,2026-07-18T12:00:19+00:00,2026-07-18T12:00:20+00:00,synthetic,{}

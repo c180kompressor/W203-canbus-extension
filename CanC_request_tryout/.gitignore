@@ -1,0 +1,9 @@
+# Python virtual environment and cache
+venv/
+__pycache__/
+*.pyc
+
+# Raw CAN capture logs (kept locally, excluded from git to avoid repo bloat)
+*.txt
+!requirements.txt
+captures/*/capture.log

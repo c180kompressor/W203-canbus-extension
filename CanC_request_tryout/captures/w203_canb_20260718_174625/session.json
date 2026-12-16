@@ -1,0 +1,16 @@
+{
+  "format": "W203_GUIDED_CAPTURE_V1",
+  "status": "complete",
+  "created_at": "2026-07-18T17:51:01.263+02:00",
+  "port": "COM10",
+  "baud": 115200,
+  "monitor_banner": "",
+  "startup_error": "",
+  "serial_error": "",
+  "frame_count": 1748,
+  "non_frame_serial_lines": 0,
+  "pages": [],
+  "capture_mode": "focused_audio_phone",
+  "capture_log": "capture.log",
+  "events_file": "events.csv"
+}

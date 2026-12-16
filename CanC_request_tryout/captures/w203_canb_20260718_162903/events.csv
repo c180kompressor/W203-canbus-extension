@@ -1,0 +1,52 @@
+event_id,kind,label,page,trial,started_at,ended_at,instruction,metadata
+1,page_baseline,audio,audio,1,2026-07-18T16:29:39.643+02:00,2026-07-18T16:29:44.647+02:00,Leave the IC on the 'audio' page. Do not touch any controls.,{}
+2,page_transition,page_next,audio,1,2026-07-18T16:30:36.159+02:00,2026-07-18T16:30:39.160+02:00,"Starting on 'audio': at NOW, press and release the UP / next-page arrow exactly once.","{""from_page"": ""audio"", ""to_page"": ""navi""}"
+3,page_baseline,navi,navi,1,2026-07-18T16:30:54.342+02:00,2026-07-18T16:30:59.343+02:00,Leave the IC on the 'navi' page. Do not touch any controls.,{}
+4,page_transition,page_next,navi,1,2026-07-18T16:31:06.031+02:00,2026-07-18T16:31:09.032+02:00,"Starting on 'navi': at NOW, press and release the UP / next-page arrow exactly once.","{""from_page"": ""navi"", ""to_page"": ""malfunctions_page""}"
+5,page_baseline,malfunctions_page,malfunctions_page,1,2026-07-18T16:31:26.576+02:00,2026-07-18T16:31:31.577+02:00,Leave the IC on the 'malfunctions_page' page. Do not touch any controls.,{}
+6,page_transition,page_next,malfunctions_page,1,2026-07-18T16:31:38.311+02:00,2026-07-18T16:31:41.312+02:00,"Starting on 'malfunctions_page': at NOW, press and release the UP / next-page arrow exactly once.","{""from_page"": ""malfunctions_page"", ""to_page"": ""settings""}"
+7,page_baseline,settings,settings,1,2026-07-18T16:31:51.157+02:00,2026-07-18T16:31:56.158+02:00,Leave the IC on the 'settings' page. Do not touch any controls.,{}
+8,page_transition,page_next,settings,1,2026-07-18T16:32:03.068+02:00,2026-07-18T16:32:06.069+02:00,"Starting on 'settings': at NOW, press and release the UP / next-page arrow exactly once.","{""from_page"": ""settings"", ""to_page"": ""trip_computer""}"
+9,page_baseline,trip_computer,trip_computer,1,2026-07-18T16:32:14.163+02:00,2026-07-18T16:32:19.164+02:00,Leave the IC on the 'trip_computer' page. Do not touch any controls.,{}
+10,page_transition,page_next,trip_computer,1,2026-07-18T16:32:32.262+02:00,2026-07-18T16:32:35.264+02:00,"Starting on 'trip_computer': at NOW, press and release the UP / next-page arrow exactly once.","{""from_page"": ""trip_computer"", ""to_page"": ""phone""}"
+11,page_baseline,phone,phone,1,2026-07-18T16:32:43.496+02:00,2026-07-18T16:32:48.497+02:00,Leave the IC on the 'phone' page. Do not touch any controls.,{}
+12,page_transition,page_next,phone,1,2026-07-18T16:32:54.804+02:00,2026-07-18T16:32:57.805+02:00,"Starting on 'phone': at NOW, press and release the UP / next-page arrow exactly once.","{""from_page"": ""phone"", ""to_page"": ""hidden_menu""}"
+13,page_baseline,hidden_menu,hidden_menu,1,2026-07-18T16:33:10.143+02:00,2026-07-18T16:33:15.144+02:00,Leave the IC on the 'hidden_menu' page. Do not touch any controls.,{}
+14,page_transition,page_next,hidden_menu,1,2026-07-18T16:33:21.071+02:00,2026-07-18T16:33:24.072+02:00,"Starting on 'hidden_menu': at NOW, press and release the UP / next-page arrow exactly once.","{""from_page"": ""hidden_menu"", ""to_page"": ""main_odometer""}"
+15,page_baseline,main_odometer,main_odometer,1,2026-07-18T16:33:33.378+02:00,2026-07-18T16:33:38.379+02:00,Leave the IC on the 'main_odometer' page. Do not touch any controls.,{}
+16,page_transition,page_next,main_odometer,1,2026-07-18T16:33:47.342+02:00,2026-07-18T16:33:50.343+02:00,"Starting on 'main_odometer': at NOW, press and release the UP / next-page arrow exactly once.","{""from_page"": ""main_odometer"", ""to_page"": ""audio""}"
+17,page_transition,page_next,audio,2,2026-07-18T16:34:29.719+02:00,2026-07-18T16:34:47.184+02:00,"Starting on 'audio': at NOW, press and release UP / next-page once. Expected destination: 'navi'.","{""from_page"": ""audio"", ""to_page"": ""navi""}"
+18,page_baseline,navi,navi,2,2026-07-18T16:35:06.416+02:00,2026-07-18T16:35:11.417+02:00,Leave the IC on the 'navi' page. Do not touch any controls.,{}
+19,page_transition,page_next,navi,2,2026-07-18T16:35:25.881+02:00,2026-07-18T16:35:28.882+02:00,"Starting on 'navi': at NOW, press and release UP / next-page once. Expected destination: 'malfunctions_page'.","{""from_page"": ""navi"", ""to_page"": ""malfunctions_page""}"
+20,page_baseline,malfunctions_page,malfunctions_page,2,2026-07-18T16:35:34.485+02:00,2026-07-18T16:35:39.487+02:00,Leave the IC on the 'malfunctions_page' page. Do not touch any controls.,{}
+21,page_transition,page_next,malfunctions_page,2,2026-07-18T16:35:44.722+02:00,2026-07-18T16:35:47.724+02:00,"Starting on 'malfunctions_page': at NOW, press and release UP / next-page once. Expected destination: 'settings'.","{""from_page"": ""malfunctions_page"", ""to_page"": ""settings""}"
+22,page_baseline,settings,settings,2,2026-07-18T16:35:52.413+02:00,2026-07-18T16:35:57.414+02:00,Leave the IC on the 'settings' page. Do not touch any controls.,{}
+23,page_transition,page_next,settings,2,2026-07-18T16:36:01.486+02:00,2026-07-18T16:36:04.487+02:00,"Starting on 'settings': at NOW, press and release UP / next-page once. Expected destination: 'trip_computer'.","{""from_page"": ""settings"", ""to_page"": ""trip_computer""}"
+24,page_baseline,trip_computer,trip_computer,2,2026-07-18T16:36:10.209+02:00,2026-07-18T16:36:15.209+02:00,Leave the IC on the 'trip_computer' page. Do not touch any controls.,{}
+25,page_transition,page_next,trip_computer,2,2026-07-18T16:36:19.240+02:00,2026-07-18T16:36:22.241+02:00,"Starting on 'trip_computer': at NOW, press and release UP / next-page once. Expected destination: 'phone'.","{""from_page"": ""trip_computer"", ""to_page"": ""phone""}"
+26,page_baseline,phone,phone,2,2026-07-18T16:36:28.889+02:00,2026-07-18T16:36:33.890+02:00,Leave the IC on the 'phone' page. Do not touch any controls.,{}
+27,page_transition,page_next,phone,2,2026-07-18T16:36:44.949+02:00,2026-07-18T16:36:47.950+02:00,"Starting on 'phone': at NOW, press and release UP / next-page once. Expected destination: 'hidden_menu'.","{""from_page"": ""phone"", ""to_page"": ""hidden_menu""}"
+28,page_baseline,hidden_menu,hidden_menu,2,2026-07-18T16:36:54.746+02:00,2026-07-18T16:36:59.747+02:00,Leave the IC on the 'hidden_menu' page. Do not touch any controls.,{}
+29,page_transition,page_next,hidden_menu,2,2026-07-18T16:37:06.625+02:00,2026-07-18T16:37:09.626+02:00,"Starting on 'hidden_menu': at NOW, press and release UP / next-page once. Expected destination: 'main_odometer'.","{""from_page"": ""hidden_menu"", ""to_page"": ""main_odometer""}"
+30,page_baseline,main_odometer,main_odometer,2,2026-07-18T16:37:17.805+02:00,2026-07-18T16:37:22.805+02:00,Leave the IC on the 'main_odometer' page. Do not touch any controls.,{}
+31,page_transition,page_next,main_odometer,2,2026-07-18T16:37:27.805+02:00,2026-07-18T16:37:30.806+02:00,"Starting on 'main_odometer': at NOW, press and release UP / next-page once. Expected destination: 'audio'.","{""from_page"": ""main_odometer"", ""to_page"": ""audio""}"
+32,page_baseline,audio,audio,2,2026-07-18T16:37:36.830+02:00,2026-07-18T16:37:41.831+02:00,Leave the IC on the 'audio' page. Do not touch any controls.,{}
+33,page_baseline,audio,audio,3,2026-07-18T16:38:08.024+02:00,2026-07-18T16:38:13.025+02:00,Leave the IC on the 'audio' page. Do not touch any controls.,{}
+34,button_press,page_next,audio,1,2026-07-18T16:38:31.682+02:00,2026-07-18T16:38:34.683+02:00,"Trial 1/3: at NOW, press and release UP / next-page arrow exactly once.",{}
+35,button_press,page_next,audio,2,2026-07-18T16:38:48.791+02:00,2026-07-18T16:38:51.792+02:00,"Trial 2/3: at NOW, press and release UP / next-page arrow exactly once.",{}
+36,button_press,page_next,audio,3,2026-07-18T16:39:01.907+02:00,2026-07-18T16:39:04.908+02:00,"Trial 3/3: at NOW, press and release UP / next-page arrow exactly once.",{}
+37,button_press,page_previous,audio,1,2026-07-18T16:39:20.723+02:00,2026-07-18T16:39:23.725+02:00,"Trial 1/3: at NOW, press and release DOWN / previous-page arrow exactly once.",{}
+38,button_press,page_previous,audio,2,2026-07-18T16:39:31.770+02:00,2026-07-18T16:39:34.772+02:00,"Trial 2/3: at NOW, press and release DOWN / previous-page arrow exactly once.",{}
+39,button_press,page_previous,audio,3,2026-07-18T16:39:51.346+02:00,2026-07-18T16:39:54.347+02:00,"Trial 3/3: at NOW, press and release DOWN / previous-page arrow exactly once.",{}
+40,button_press,volume_up,audio,1,2026-07-18T16:40:09.887+02:00,2026-07-18T16:40:12.889+02:00,"Trial 1/3: at NOW, press and release volume + exactly once.",{}
+41,button_press,volume_up,audio,2,2026-07-18T16:40:19.997+02:00,2026-07-18T16:40:22.998+02:00,"Trial 2/3: at NOW, press and release volume + exactly once.",{}
+42,button_press,volume_up,audio,3,2026-07-18T16:40:27.197+02:00,2026-07-18T16:40:30.198+02:00,"Trial 3/3: at NOW, press and release volume + exactly once.",{}
+43,button_press,volume_down,audio,1,2026-07-18T16:40:36.021+02:00,2026-07-18T16:40:39.022+02:00,"Trial 1/3: at NOW, press and release volume - exactly once.",{}
+44,button_press,volume_down,audio,2,2026-07-18T16:40:42.779+02:00,2026-07-18T16:40:45.780+02:00,"Trial 2/3: at NOW, press and release volume - exactly once.",{}
+45,button_press,volume_down,audio,3,2026-07-18T16:40:51.934+02:00,2026-07-18T16:40:54.935+02:00,"Trial 3/3: at NOW, press and release volume - exactly once.",{}
+46,button_press,phone_answer,audio,1,2026-07-18T16:41:05.099+02:00,2026-07-18T16:41:08.100+02:00,"Trial 1/3: at NOW, press and release telephone answer exactly once.",{}
+47,button_press,phone_answer,audio,2,2026-07-18T16:41:21.078+02:00,2026-07-18T16:41:24.078+02:00,"Trial 2/3: at NOW, press and release telephone answer exactly once.",{}
+48,button_press,phone_answer,audio,3,2026-07-18T16:41:30.994+02:00,2026-07-18T16:41:33.994+02:00,"Trial 3/3: at NOW, press and release telephone answer exactly once.",{}
+49,button_press,phone_end,audio,1,2026-07-18T16:41:41.709+02:00,2026-07-18T16:41:44.710+02:00,"Trial 1/3: at NOW, press and release telephone end / decline exactly once.",{}
+50,button_press,phone_end,audio,2,2026-07-18T16:41:49.447+02:00,2026-07-18T16:41:52.448+02:00,"Trial 2/3: at NOW, press and release telephone end / decline exactly once.",{}
+51,button_press,phone_end,audio,3,2026-07-18T16:41:56.841+02:00,2026-07-18T16:41:59.842+02:00,"Trial 3/3: at NOW, press and release telephone end / decline exactly once.",{}

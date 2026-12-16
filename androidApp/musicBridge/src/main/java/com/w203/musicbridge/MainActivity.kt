@@ -36,7 +36,9 @@ class MainActivity : Activity() {
     private lateinit var playbackText: TextView
     private lateinit var eventText: TextView
     private lateinit var automationDeviceSpinner: Spinner
-    private lateinit var automationSwitch: Switch
+    private lateinit var connectHc06Switch: Switch
+    private lateinit var connectCarAudioSwitch: Switch
+    private lateinit var resumePlaybackSwitch: Switch
     private lateinit var openWazeSwitch: Switch
     private lateinit var automationStatus: TextView
     private var deviceChoices: List<DeviceChoice> = emptyList()
@@ -66,11 +68,17 @@ class MainActivity : Activity() {
         playbackText = findViewById(R.id.playbackText)
         eventText = findViewById(R.id.eventText)
         automationDeviceSpinner = findViewById(R.id.automationDeviceSpinner)
-        automationSwitch = findViewById(R.id.automationSwitch)
+        connectHc06Switch = findViewById(R.id.connectHc06Switch)
+        connectCarAudioSwitch = findViewById(R.id.connectCarAudioSwitch)
+        resumePlaybackSwitch = findViewById(R.id.resumePlaybackSwitch)
         openWazeSwitch = findViewById(R.id.openWazeSwitch)
         automationStatus = findViewById(R.id.automationStatus)
 
-        automationSwitch.isChecked = AutomationSettings.isEnabled(this)
+        connectHc06Switch.isChecked = AutomationSettings.shouldConnectHc06(this)
+        connectCarAudioSwitch.isChecked =
+            AutomationSettings.shouldConnectCarAudio(this)
+        resumePlaybackSwitch.isChecked =
+            AutomationSettings.shouldResumePlayback(this)
         openWazeSwitch.isChecked = AutomationSettings.shouldOpenWaze(this)
 
         findViewById<Button>(R.id.notificationAccessButton).setOnClickListener {
@@ -150,9 +158,11 @@ class MainActivity : Activity() {
 
         AutomationSettings.save(
             this,
-            automationSwitch.isChecked,
             choice.address,
             choice.name,
+            connectHc06Switch.isChecked,
+            connectCarAudioSwitch.isChecked,
+            resumePlaybackSwitch.isChecked,
             openWazeSwitch.isChecked
         )
         MusicBridgeService.requestAutomationRefresh()
@@ -263,14 +273,22 @@ class MainActivity : Activity() {
     }
 
     private fun renderAutomationStatus() {
-        val enabled = AutomationSettings.isEnabled(this)
         val deviceName = AutomationSettings.deviceName(this)
-        automationStatus.text = when {
-            !enabled -> "Automation: disabled"
-            deviceName.isBlank() -> "Automation: select and save a car audio device"
-            AutomationSettings.shouldOpenWaze(this) ->
-                "Automation: waiting for $deviceName; Waze enabled"
-            else -> "Automation: waiting for $deviceName"
+        if (deviceName.isBlank()) {
+            automationStatus.text = "Automation: select and save a car audio device"
+            return
+        }
+
+        val enabledActions = mutableListOf<String>()
+        if (AutomationSettings.shouldConnectHc06(this)) enabledActions += "HC-06 retry"
+        if (AutomationSettings.shouldConnectCarAudio(this)) enabledActions += "car-audio attempt"
+        if (AutomationSettings.shouldResumePlayback(this)) enabledActions += "music resume"
+        if (AutomationSettings.shouldOpenWaze(this)) enabledActions += "Waze"
+
+        automationStatus.text = if (enabledActions.isEmpty()) {
+            "Automation for $deviceName: all actions disabled"
+        } else {
+            "Automation for $deviceName: ${enabledActions.joinToString()}"
         }
     }
 

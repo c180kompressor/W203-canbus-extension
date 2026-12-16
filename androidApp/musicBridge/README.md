@@ -78,17 +78,33 @@ car-start trigger. This does not require the HC-06 to be connected first.
 1. Pair both the car's music-streaming Bluetooth receiver and the HC-06 in Android
    settings.
 2. Open **W203 Music Bridge** and find **Car audio automation**.
-3. Select the music-streaming receiver (not the HC-06), enable the switch, and tap
-   **Save automation settings**.
-   Optionally enable **Open Waze when the phone is unlocked**. On Android 13 and
-   newer, allow notifications so the app can offer a safe lock-screen fallback.
+3. Select the music-streaming receiver (not the HC-06), choose the independent
+   actions you want, and tap **Save automation settings**:
+   - **Connect/retry HC-06 while car audio is connected** connects the Arduino
+     link when the receiver appears and retries every five seconds after an
+     unexpected HC-06 disconnection.
+   - **Attempt car audio connection when HC-06 connects** asks Android to connect
+     the selected A2DP receiver when the Arduino link comes up.
+   - **Resume music when car audio connects** retains the delayed AIMP/media-play
+     automation independently of both connection switches.
+   - **Open Waze when the phone is unlocked** remains experimental. On Android 13
+     and newer, allow notifications for its lock-screen fallback.
 4. Start and then pause a track in AIMP once, so AIMP has an Android media session.
 5. Turn off or disconnect the car receiver. Reconnect it by switching the car on.
 
-When the selected receiver connects, the app immediately asks the HC-06 transport
-to connect and sends play to the current media session after a 1.2-second audio-route
-settling delay. If there is no current media controller, it sends Android's global
-media-play key so the last resumable player can handle it.
+When enabled, the HC-06 retry continues only while the selected car receiver is
+connected. It stops as soon as HC-06 reconnects, the receiver disconnects, the
+switch is disabled, or the playback-access service stops. Playback resume waits
+1.2 seconds for the audio route to settle. If there is no current media controller,
+the app sends Android's global media-play key so the last resumable player can
+handle it.
+
+Android SDK 35 exposes A2DP connection state but no public method for an ordinary
+app to silently connect an A2DP device. The reverse-direction switch therefore
+makes a best-effort request using a connection method when the phone's Android
+build exposes one. Some phones block that non-public operation; on those phones
+the normal Android Bluetooth auto-connect behavior remains responsible for the
+car receiver, and the app reports the blocked attempt as its last event.
 
 If Waze automation is enabled and the phone is awake and unlocked, the app also
 requests the official `waze://` deep link. Android 10 and newer can restrict apps
@@ -108,6 +124,9 @@ AIMP instance may not accept Android's media-play command until AIMP is opened o
 
 ## Current scope
 
-This test app sends and receives data while its Android notification-listener service is active. It reconnects the HC-06 when the configured car audio device connects, but does not yet retry indefinitely after radio interference or use a checksum/retry protocol. Those are appropriate follow-up steps after bidirectional control is verified on the physical phone and HC-06.
+This test app sends and receives data while its Android notification-listener
+service is active. It now retries the HC-06 SPP connection while the configured
+car audio device remains connected. The music-data protocol still has no checksum
+or acknowledgement/retry layer.
 
 The app truncates title and artist fields at a valid UTF-8 boundary to at most 80 bytes. Duration and position saturate at 65,535 seconds, matching the original two-byte representation.

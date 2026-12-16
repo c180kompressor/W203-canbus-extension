@@ -35,6 +35,7 @@ class MusicBridgeService : NotificationListenerService(), BluetoothTransport.Lis
     companion object {
         private const val WAZE_CHANNEL_ID = "car_navigation"
         private const val WAZE_NOTIFICATION_ID = 203
+        private const val HC06_RETRY_INTERVAL_MS = 5000L
 
         @Volatile private var instance: MusicBridgeService? = null
 
@@ -59,6 +60,8 @@ class MusicBridgeService : NotificationListenerService(), BluetoothTransport.Lis
     private var currentController: MediaController? = null
     private var automationReceiverRegistered = false
     private var a2dpProfile: BluetoothA2dp? = null
+    private var connectedCarAudioAddress = ""
+    private var pendingCarAudioConnectionRequest = false
     private var controlsOnlyMode = false
 
     private var lastSentTitle: String? = null
@@ -95,18 +98,29 @@ class MusicBridgeService : NotificationListenerService(), BluetoothTransport.Lis
 
     private val resumePlayback = Runnable { resumePlaybackAfterAudioConnect() }
     private val openWaze = Runnable { handleWazeOnCarConnect() }
-
-    private val automationReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action != BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED) return
-            if (intent.getIntExtra(BluetoothProfile.EXTRA_STATE, -1) !=
-                BluetoothProfile.STATE_CONNECTED
+    private val reconnectHc06 = object : Runnable {
+        override fun run() {
+            if (!AutomationSettings.shouldConnectHc06(this@MusicBridgeService) ||
+                connectedCarAudioAddress.isBlank() || BridgeState.bluetoothConnected
             ) {
                 return
             }
 
+            transport.ensureConnectedToPairedDevice()
+            mainHandler.postDelayed(this, HC06_RETRY_INTERVAL_MS)
+        }
+    }
+
+    private val automationReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED) return
             val device = intent.bluetoothDeviceExtra() ?: return
-            handleCarAudioConnected(device)
+            if (!isConfiguredCarAudio(device)) return
+
+            when (intent.getIntExtra(BluetoothProfile.EXTRA_STATE, -1)) {
+                BluetoothProfile.STATE_CONNECTED -> handleCarAudioConnected(device)
+                BluetoothProfile.STATE_DISCONNECTED -> handleCarAudioDisconnected(device)
+            }
         }
     }
 
@@ -115,6 +129,12 @@ class MusicBridgeService : NotificationListenerService(), BluetoothTransport.Lis
             if (profile != BluetoothProfile.A2DP) return
             a2dpProfile = proxy as? BluetoothA2dp
             checkAlreadyConnectedCarAudio()
+            if (pendingCarAudioConnectionRequest ||
+                (BridgeState.bluetoothConnected &&
+                    AutomationSettings.shouldConnectCarAudio(this@MusicBridgeService))
+            ) {
+                requestConfiguredCarAudioConnection()
+            }
         }
 
         override fun onServiceDisconnected(profile: Int) {
@@ -143,7 +163,9 @@ class MusicBridgeService : NotificationListenerService(), BluetoothTransport.Lis
         refreshActiveSessions()
         mainHandler.removeCallbacks(positionTicker)
         mainHandler.post(positionTicker)
-        transport.connectToPairedDevice()
+        if (AutomationSettings.shouldConnectHc06(this)) {
+            transport.connectToPairedDevice()
+        }
     }
 
     override fun onListenerDisconnected() {
@@ -153,6 +175,7 @@ class MusicBridgeService : NotificationListenerService(), BluetoothTransport.Lis
         selectController(emptyList())
         transport.close()
         mainHandler.removeCallbacks(positionTicker)
+        mainHandler.removeCallbacks(reconnectHc06)
         super.onListenerDisconnected()
     }
 
@@ -164,6 +187,7 @@ class MusicBridgeService : NotificationListenerService(), BluetoothTransport.Lis
         transport.shutdown()
         mainHandler.removeCallbacks(resumePlayback)
         mainHandler.removeCallbacks(openWaze)
+        mainHandler.removeCallbacks(reconnectHc06)
         unregisterAutomationReceiver()
         closeA2dpProfile()
         BridgeState.listenerConnected = false
@@ -194,6 +218,16 @@ class MusicBridgeService : NotificationListenerService(), BluetoothTransport.Lis
 
     private fun refreshAutomationObservation() {
         mainHandler.post {
+            mainHandler.removeCallbacks(reconnectHc06)
+            if (!AutomationSettings.shouldResumePlayback(this)) {
+                mainHandler.removeCallbacks(resumePlayback)
+            }
+            if (!AutomationSettings.shouldOpenWaze(this)) {
+                mainHandler.removeCallbacks(openWaze)
+            }
+            if (!AutomationSettings.shouldConnectCarAudio(this)) {
+                pendingCarAudioConnectionRequest = false
+            }
             closeA2dpProfile()
             if (!hasBluetoothConnectPermission()) return@post
 
@@ -209,8 +243,14 @@ class MusicBridgeService : NotificationListenerService(), BluetoothTransport.Lis
     @SuppressLint("MissingPermission")
     private fun checkAlreadyConnectedCarAudio() {
         if (!hasBluetoothConnectPermission()) return
-        a2dpProfile?.connectedDevices?.firstOrNull { isConfiguredCarAudio(it) }
-            ?.let(::handleCarAudioConnected)
+        val connectedDevice = a2dpProfile?.connectedDevices
+            ?.firstOrNull { isConfiguredCarAudio(it) }
+        if (connectedDevice != null) {
+            handleCarAudioConnected(connectedDevice)
+        } else {
+            connectedCarAudioAddress = ""
+            mainHandler.removeCallbacks(reconnectHc06)
+        }
     }
 
     @SuppressLint("MissingPermission")
@@ -220,21 +260,52 @@ class MusicBridgeService : NotificationListenerService(), BluetoothTransport.Lis
         val name = device.name?.takeIf { it.isNotBlank() }
             ?: AutomationSettings.deviceName(this)
             .ifBlank { "configured car audio" }
-        BridgeState.lastEvent = "$name connected; starting car automation"
+        val isNewConnection = !device.address.equals(
+            connectedCarAudioAddress,
+            ignoreCase = true
+        )
+        connectedCarAudioAddress = device.address
+        pendingCarAudioConnectionRequest = false
+        BridgeState.lastEvent = "$name connected"
 
-        transport.ensureConnectedToPairedDevice()
-        mainHandler.removeCallbacks(resumePlayback)
-        mainHandler.postDelayed(resumePlayback, 1200L)
-        mainHandler.removeCallbacks(openWaze)
-        if (AutomationSettings.shouldOpenWaze(this)) {
-            mainHandler.postDelayed(openWaze, 1600L)
+        if (AutomationSettings.shouldConnectHc06(this)) {
+            ensureHc06ConnectedWithRetry()
+        }
+
+        if (isNewConnection) {
+            mainHandler.removeCallbacks(resumePlayback)
+            if (AutomationSettings.shouldResumePlayback(this)) {
+                mainHandler.postDelayed(resumePlayback, 1200L)
+            }
+
+            mainHandler.removeCallbacks(openWaze)
+            if (AutomationSettings.shouldOpenWaze(this)) {
+                mainHandler.postDelayed(openWaze, 1600L)
+            }
         }
     }
 
+    @SuppressLint("MissingPermission")
+    private fun handleCarAudioDisconnected(device: BluetoothDevice) {
+        if (!device.address.equals(connectedCarAudioAddress, ignoreCase = true)) return
+        connectedCarAudioAddress = ""
+        mainHandler.removeCallbacks(reconnectHc06)
+        mainHandler.removeCallbacks(resumePlayback)
+        mainHandler.removeCallbacks(openWaze)
+        val name = device.name?.takeIf { it.isNotBlank() }
+            ?: AutomationSettings.deviceName(this).ifBlank { "Car audio" }
+        BridgeState.lastEvent = "$name disconnected"
+    }
+
+    private fun ensureHc06ConnectedWithRetry() {
+        mainHandler.removeCallbacks(reconnectHc06)
+        if (BridgeState.bluetoothConnected) return
+        transport.ensureConnectedToPairedDevice()
+        mainHandler.postDelayed(reconnectHc06, HC06_RETRY_INTERVAL_MS)
+    }
+
     private fun handleWazeOnCarConnect() {
-        if (!AutomationSettings.isEnabled(this) ||
-            !AutomationSettings.shouldOpenWaze(this)
-        ) {
+        if (!AutomationSettings.shouldOpenWaze(this)) {
             return
         }
 
@@ -303,10 +374,68 @@ class MusicBridgeService : NotificationListenerService(), BluetoothTransport.Lis
 
     @SuppressLint("MissingPermission")
     private fun isConfiguredCarAudio(device: BluetoothDevice): Boolean {
-        if (!AutomationSettings.isEnabled(this)) return false
         val configuredAddress = AutomationSettings.deviceAddress(this)
         return configuredAddress.isNotBlank() &&
             device.address.equals(configuredAddress, ignoreCase = true)
+    }
+
+    @SuppressLint("MissingPermission", "DiscouragedPrivateApi")
+    private fun requestConfiguredCarAudioConnection() {
+        if (!AutomationSettings.shouldConnectCarAudio(this) ||
+            !hasBluetoothConnectPermission()
+        ) {
+            pendingCarAudioConnectionRequest = false
+            return
+        }
+
+        val configuredAddress = AutomationSettings.deviceAddress(this)
+        val configuredName = AutomationSettings.deviceName(this)
+            .ifBlank { "configured car audio" }
+        val adapter = getSystemService(BluetoothManager::class.java)?.adapter
+        val device = adapter?.bondedDevices?.firstOrNull {
+            it.address.equals(configuredAddress, ignoreCase = true)
+        }
+        if (device == null) {
+            pendingCarAudioConnectionRequest = false
+            BridgeState.lastEvent = "Cannot find paired car audio $configuredName"
+            return
+        }
+
+        val profile = a2dpProfile
+        if (profile == null) {
+            pendingCarAudioConnectionRequest = true
+            refreshAutomationObservation()
+            return
+        }
+
+        if (profile.getConnectionState(device) == BluetoothProfile.STATE_CONNECTED) {
+            handleCarAudioConnected(device)
+            return
+        }
+
+        pendingCarAudioConnectionRequest = false
+        val requested = invokeBluetoothConnect(device) ||
+            invokeBluetoothConnect(profile, device)
+        BridgeState.lastEvent = if (requested) {
+            "HC-06 connected; requested $configuredName connection"
+        } else {
+            "HC-06 connected; Android blocked automatic $configuredName connection"
+        }
+    }
+
+    private fun invokeBluetoothConnect(target: Any, vararg arguments: Any): Boolean {
+        return try {
+            val method = target.javaClass.declaredMethods.firstOrNull {
+                it.name == "connect" && it.parameterTypes.size == arguments.size
+            } ?: target.javaClass.methods.firstOrNull {
+                it.name == "connect" && it.parameterTypes.size == arguments.size
+            } ?: return false
+            method.isAccessible = true
+            val result = method.invoke(target, *arguments)
+            result !is Boolean || result
+        } catch (_: Exception) {
+            false
+        }
     }
 
     private fun resumePlaybackAfterAudioConnect() {
@@ -366,10 +495,20 @@ class MusicBridgeService : NotificationListenerService(), BluetoothTransport.Lis
         mainHandler.post {
             controlsOnlyMode = false
             if (connected) {
+                mainHandler.removeCallbacks(reconnectHc06)
                 resetSentSnapshot()
                 publishSnapshot(force = true)
+                if (AutomationSettings.shouldConnectCarAudio(this)) {
+                    requestConfiguredCarAudioConnection()
+                }
             } else {
                 resetSentSnapshot()
+                if (AutomationSettings.shouldConnectHc06(this) &&
+                    connectedCarAudioAddress.isNotBlank()
+                ) {
+                    mainHandler.removeCallbacks(reconnectHc06)
+                    mainHandler.postDelayed(reconnectHc06, HC06_RETRY_INTERVAL_MS)
+                }
             }
         }
     }

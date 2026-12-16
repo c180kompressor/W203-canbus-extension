@@ -54,7 +54,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="5dp"
-            android:text="Choose the paired Bluetooth receiver that streams music to the stereo. When it connects, the app reconnects the HC-06 and resumes playback."
+            android:text="Choose the paired Bluetooth receiver that streams music to the stereo, then enable only the automatic actions you want."
             android:textColor="#4B5563"
             android:textSize="14sp" />
 
@@ -66,12 +66,28 @@
             android:minHeight="48dp" />
 
         <Switch
-            android:id="@+id/automationSwitch"
+            android:id="@+id/connectHc06Switch"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:minHeight="48dp"
-            android:text="Enable when this device connects" />
+            android:text="Connect/retry HC-06 while car audio is connected" />
+
+        <Switch
+            android:id="@+id/connectCarAudioSwitch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:minHeight="48dp"
+            android:text="Attempt car audio connection when HC-06 connects" />
+
+        <Switch
+            android:id="@+id/resumePlaybackSwitch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:minHeight="48dp"
+            android:text="Resume music when car audio connects" />
 
         <Switch
             android:id="@+id/openWazeSwitch"

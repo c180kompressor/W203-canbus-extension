@@ -29,36 +29,43 @@ class BluetoothTransport(
     @Volatile private var input: InputStream? = null
     @Volatile private var output: OutputStream? = null
     @Volatile private var readerThread: Thread? = null
+    @Volatile private var connectionRequestPending = false
 
     fun connectToPairedDevice(deviceName: String = "HC-06") {
-        executor.execute {
-            closeInternal()
-            listener.onConnectionChanged("Connecting to $deviceName...", false)
-
-            if (!hasConnectPermission()) {
-                listener.onConnectionChanged("Nearby devices permission is required", false)
-                return@execute
-            }
-
-            connectBlocking(deviceName)
-        }
+        queueConnection(deviceName, forceReconnect = true)
     }
 
     fun ensureConnectedToPairedDevice(deviceName: String = "HC-06") {
+        queueConnection(deviceName, forceReconnect = false)
+    }
+
+    @Synchronized
+    private fun queueConnection(deviceName: String, forceReconnect: Boolean) {
+        if (connectionRequestPending) return
+        if (!forceReconnect && socket?.isConnected == true && output != null) return
+        connectionRequestPending = true
+
         executor.execute {
-            if (socket?.isConnected == true && output != null) {
-                return@execute
+            try {
+                if (!forceReconnect && socket?.isConnected == true && output != null) {
+                    return@execute
+                }
+
+                closeInternal()
+                listener.onConnectionChanged("Connecting to $deviceName...", false)
+
+                if (!hasConnectPermission()) {
+                    listener.onConnectionChanged(
+                        "Nearby devices permission is required",
+                        false
+                    )
+                    return@execute
+                }
+
+                connectBlocking(deviceName)
+            } finally {
+                connectionRequestPending = false
             }
-
-            closeInternal()
-            listener.onConnectionChanged("Connecting to $deviceName...", false)
-
-            if (!hasConnectPermission()) {
-                listener.onConnectionChanged("Nearby devices permission is required", false)
-                return@execute
-            }
-
-            connectBlocking(deviceName)
         }
     }
 

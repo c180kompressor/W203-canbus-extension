@@ -15,8 +15,15 @@ used when the button is released, so a stale global page cannot misroute it.
 
 The global cluster page starts as `OTHER`; the sketch makes no Audio or
 Telephone assumption at power-up. It retains the known Audio enter/exit
-handling and also updates the global page from a completed `0x1CA` press. The
-unreliable `0x1D0` Telephone enter/exit signatures are deliberately not used.
+handling and also observes the page byte on every `0x1CA` wheel frame, including
+buttons that have no custom action. The unreliable `0x1D0` Telephone enter/exit
+signatures are deliberately not used.
+
+Because Telephone entry cannot be observed reliably, its AMG data is refreshed
+in the background whenever Audio is not active. The cluster stores those
+Telephone-page updates without showing them on Odometer or other pages, so the
+latest AMG values are already present when Telephone is opened. Confirmed Audio
+state suspends AMG traffic and enables only the Audio metadata updates.
 
 | Cluster page | Steering-wheel button | Result |
 | --- | --- | --- |
@@ -107,7 +114,8 @@ it does not conflict with the repository's old command ID `0x04`.
    Serial Monitor reports `[BT CONTROL] NEXT`, `PREVIOUS`, or `PLAY/PAUSE`.
 10. Leave the Audio page and confirm the same buttons no longer control music.
    At startup, before the first direct page observation, the safe state is
-   `OTHER` and no page-dependent action is assumed.
+   `OTHER`; AMG Telephone data is prepared in the background, but button actions
+   still require the page byte captured from the actual press.
 
 Before changing wiring, disconnect power from the Arduino/car circuit. To return
 to the current production firmware, upload `ARDUINO_CODE/ARDUINO_CODE.ino`.
@@ -119,10 +127,11 @@ blocking Bluetooth reads. The default title-only build uses an 80-byte title
 buffer, an 85-byte scrolling line, an 81-byte non-blocking receive frame, and
 does not reserve two unused 140-byte CAN debug Strings on the heap. Enabling the
 artist feature expands the metadata/display buffers only when it is needed.
-Audio and AMG display updates are page-gated, so they never generate display
-traffic simultaneously.
+Audio and AMG display updates are mutually exclusive, so they never generate
+display traffic simultaneously. AMG refresh runs during non-Audio states to
+work around the missing Telephone-entry signal.
 
-The verified title-only Uno build uses 20,260 bytes of flash and 615 bytes of statically
+The verified title-only Uno build uses 20,348 bytes of flash and 615 bytes of statically
 allocated SRAM. Because several repository classes allocate their objects during
 `setup()`, the compiler's SRAM number is not the complete runtime figure. Check
 the `Free RAM after setup` Serial output during the first real-board test; this

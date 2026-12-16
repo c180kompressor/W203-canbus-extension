@@ -8,12 +8,24 @@ AMG_MENU::AMG_MENU(IC_DISPLAY *d, ENGINE_DATA *eng) {
 
 
 void AMG_MENU::updateAMG() {
-    if (IC_DISPLAY::current_page == IC_PAGE_TELEPHONE) {
-        if (!isInPage) { // Not in page so init it now (first)
+    // Telephone entry is not reported reliably by the cluster. Keep its page
+    // contents fresh in the background whenever Audio is not active. The
+    // cluster only shows these packets when the user actually opens Telephone.
+    if (IC_DISPLAY::current_page != IC_PAGE_AUDIO) {
+        if (!isInPage) {
             this->isInPage = true;
-            //display->initPage(IC_PAGE_TELEPHONE, "GEAR", IC_TEXT_FMT_LEFT_JUSTIFICATION, IC_SYMB_NONE, IC_SYMB_NONE, 4);
-            this->updatePage1(1000);
-            this->updateGear(250);
+            this->updateGear(0);
+            switch(this->displayPage)
+            {
+                case 1:
+                    this->updatePage1(0);
+                    break;
+                case 2:
+                    this->updatePage2(0);
+                    break;
+                default:
+                    break;
+            }
         } else {
             this->updateGear(250);
             switch(this->displayPage)
@@ -28,7 +40,7 @@ void AMG_MENU::updateAMG() {
                     break;
             }
         }
-    }   else {
+    } else {
         isInPage = false;
     }
 }
@@ -79,6 +91,7 @@ void AMG_MENU::nextAMGPage() {
     if (this->displayPage > MAX_AMG_PAGES) {
         this->displayPage = 1;
     }
+    this->lastUpdateBody = 0;
 }
 
 void AMG_MENU::prevAMGPage() {
@@ -86,4 +99,5 @@ void AMG_MENU::prevAMGPage() {
     if (this->displayPage == 0) {
         this->displayPage = MAX_AMG_PAGES;
     }
+    this->lastUpdateBody = 0;
 }

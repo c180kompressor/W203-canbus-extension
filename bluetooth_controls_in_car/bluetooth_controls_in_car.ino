@@ -57,6 +57,19 @@ void sendMusicControl(MUSIC_CONTROL_ACTION action) {
 }
 
 void handleKeyInputs(can_frame *frame) {
+    // Byte 0 of every 0x1CA wheel frame reports the cluster page. Observe it
+    // even for buttons this sketch does not handle, so page-navigation traffic
+    // can update the display mode before a custom action is completed.
+    if (frame->can_id == 0x01CA && frame->data[0] != 0x00) {
+        if (frame->data[0] == IC_PAGE_AUDIO) {
+            IC_DISPLAY::current_page = IC_PAGE_AUDIO;
+        } else if (frame->data[0] == IC_PAGE_TELEPHONE) {
+            IC_DISPLAY::current_page = IC_PAGE_TELEPHONE;
+        } else {
+            IC_DISPLAY::current_page = IC_PAGE_OTHER;
+        }
+    }
+
     uint8_t pressedPage = IC_PAGE_OTHER;
     const uint8_t pressed = wheelControls->getPressed(frame, &pressedPage);
     if (pressed == BUTTON_NONE) {
